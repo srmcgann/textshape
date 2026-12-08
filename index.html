@@ -341,7 +341,7 @@
       var alpha = l[i+3]
       
       var lum = (red + green + blue) / 3
-      if(lum > -1){
+      if(lum > 0){
         var idx = i/4
         X = ((idx%sw) - sw/2) * mag2
         Y = ((idx/sw|0) - sh/2) * mag2
