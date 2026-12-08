@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>old school CRT display</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      body, html{
+        background: #000;
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+        font-family: Play;
+      }
+    </style>
+  </head>
+  <body>
+<script type="module">
+
+  import * as Coordinates from
+  "https://srmcgann.github.io/Coordinates/coordinates.min.js"
+  
+  var url = 'https://srmcgann.github.io/tempppppp/crt_oldschool.png'
+  var crt = new Image()
+  fetch(url).then(res=>res.blob()).then(data => {
+    crt.src = URL.createObjectURL(data)
+  })
+
+  var rendererOptions = {
+    ambientLight: .5, margin: 0,
+    fov: 1e3, width: 1920, height: 1080,
+    context: {
+      mode: '2d',
+      options: {
+        willReadFrequently: true,
+      }
+    }
+  }
+  var renderer = await Coordinates.Renderer(rendererOptions)
+  var p, q, d, X, Y, Z
+  var x = renderer.ctx
+  var c = renderer.c
+  var w = renderer.c.width
+  var h = renderer.c.height
+  
+  var S = Math.sin
+  var C = Math.cos
+  var Rn = Math.random
+  
+  var sortByLuminosity = true
+  
+  Coordinates.AnimationLoop(renderer, 'Draw')
+
+  var scratch = document.createElement('canvas')
+  var sctx = scratch.getContext('2d', {
+    willReadFrequently: true,
+  })
+  scratch.width = 256 / 14 * 10 | 0
+  scratch.height = scratch.width / 2
+  var sw = scratch.width
+  var sh = scratch.height
+  var mag = scratch.width / 2
+
+  var alphabet = `,./;'<>?:"!@#$%^&*()_+-=[]\{}|abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789`
+  
+  if(sortByLuminosity){
+    var a = []
+    for(var i = 0; i < alphabet.length; i++){
+      sctx.fillStyle = '#000'
+      sctx.fillRect(0,0,sw,sh)
+      sctx.font = (scratch.height / 1.1) + 'px Play'
+      sctx.fillStyle = '#fff'
+      sctx.textAlign = 'center'
+      sctx.fillText(alphabet[i], sw/2, sh/1.33)
+
+      var data = sctx.getImageData(0, 0, sw, sh)
+      var l = data.data
+      var totalLum = 0
+      for(var j = 0; j < l.length; j += 4){
+        var red   = l[j+0]
+        var green = l[j+1]
+        var blue  = l[j+2]
+        var alpha = l[j+3]
+        
+        var lum = (red + green + blue) / 3
+        totalLum += lum
+      }
+      a.push({
+        lum: totalLum,
+        glyph: alphabet[i]
+      })
+    }
+    a.sort((a,b) => a.lum - b.lum )
+    alphabet = a.map(v=>v.glyph)
+  }
+  
+  const LineTo = (x1,y1,z1, x2,y2,z2) => {
+    if(z1 >= 0 && z2 >= 0){
+      sctx.beginPath()
+      sctx.strokeStyle = '#fff2'
+      sctx.lineWidth = 60 / (z1+z1)/2
+      sctx.lineTo(sw/2+x1/z1*mag, sh/2+y1/z1*mag)
+      sctx.lineTo(sw/2+x2/z2*mag, sh/2+y2/z2*mag)
+      //sctx.stroke()
+      sctx.lineWidth /= 6
+      sctx.strokeStyle = '#fff'
+      sctx.stroke()
+    }
+  }
+  const PlotTo = (x1,y1,z1, x2,y2,z2) => {
+    if(z1 >= 0) sctx.lineTo(sw/2+x1/z1*mag, sh/2+y1/z1*mag)
+  }
+
+  /*
+  var screenWidth = 80
+  var fs = 1650 / screenWidth | 0
+  var screenHeight = screenWidth / 2.05| 0
+  x.font = (fs*1.33) + 'px Play'
+  x.fillStyle = '#8f68'
+  x.textAlign = 'center'
+  x.strokeStyle = '#2848'
+  x.lineWidth = fs / 10
+  var mag = 64
+  //for(var i = 0; i < screenWidth*screenHeight; i ++){
+  d = Math.hypot(x2-x1, y2-y1, z2-z1)+.001
+  for(var i = 0; i < d|0; i ++){
+    var X = x1 + (x2-x1) / d * i
+    var Y = y1 + (y2-y1) / d * i
+    var Z = z1 + (z2-z1) / d * i
+    
+    Z+=8
+    var X = w/2+((X/Z*mag)) * fs
+    var Y = h/2+((Y/Z*mag)) * fs
+    var chr = alphabet[((i+1e3)**3.1|0)%alphabet.length]
+    x.strokeText(chr, X,Y)
+    x.fillText(chr, X,Y)
+  }
+  */
+  
+
+  var cube = [], a, l
+  for(var i = 0; i < 6; i++){
+    for(var j=4,b=[]; j--;)b.push([(a=[S(p=Math.PI*2/4*j+Math.PI/4),C(p),2**.5/2])[i%3]*(l=i<3?-1:1), a[(i+1)%3]*l,a[(i+2)%3]*l])
+    cube.push(b)      
+  }
+  
+  const WireShape = (shape, roll, pitch=0, yaw=0) => {
+    var t = renderer.t
+    shape.map((v,i) => {
+      for(var j = 0; j < v.length; j++){
+        var x1 = v[j][0]
+        var y1 = v[j][1]
+        var z1 = v[j][2]
+        p=Math.atan2(x1,z1) + yaw
+        d=Math.hypot(x1,z1)
+        x1 = S(p) * d
+        z1 = C(p) * d
+        p=Math.atan2(y1,z1) + pitch
+        d=Math.hypot(y1,z1)
+        y1 = S(p) * d
+        z1 = C(p) * d
+        p=Math.atan2(x1,y1) + roll
+        d=Math.hypot(x1,y1)
+        x1 = S(p) * d
+        y1 = C(p) * d
+        var x2 = v[(j+1)%v.length][0]
+        var y2 = v[(j+1)%v.length][1]
+        var z2 = v[(j+1)%v.length][2]
+        p=Math.atan2(x2,z2) + yaw
+        d=Math.hypot(x2,z2)
+        x2 = S(p) * d
+        z2 = C(p) * d
+        p=Math.atan2(y2,z2) + pitch
+        d=Math.hypot(y2,z2)
+        y2 = S(p) * d
+        z2 = C(p) * d
+        p=Math.atan2(x2,y2) + roll
+        d=Math.hypot(x2,y2)
+        x2 = S(p) * d
+        y2 = C(p) * d
+        LineTo(x1,y1,z1+3, x2,y2,z2+3)
+      }
+    })
+  }
+
+  const FillShape = (shape, roll=0, pitch=0, yaw=0) => {
+    var t = renderer.t
+    shape.map((v,i) => {
+      sctx.beginPath()
+      for(var j = 0; j < v.length; j++){
+        var x1 = v[j][0]
+        var y1 = v[j][1]
+        var z1 = v[j][2]
+        p=Math.atan2(x1,z1) + yaw
+        d=Math.hypot(x1,z1)
+        x1 = S(p) * d
+        z1 = C(p) * d
+        p=Math.atan2(y1,z1) + pitch
+        d=Math.hypot(y1,z1)
+        y1 = S(p) * d
+        z1 = C(p) * d
+        p=Math.atan2(x1,y1) + roll
+        d=Math.hypot(x1,y1)
+        x1 = S(p) * d
+        y1 = C(p) * d
+        PlotTo(x1,y1,z1+3)
+      }
+      sctx.fillStyle = '#fff2'
+      sctx.fill()
+    })
+  }
+  renderer.z = renderer.width > 1e3 ? 10 : 20
+  
+  var LoadIcosahedron = async (size = 1, subs = -1, sphereize = 0) => {
+    var ret = []
+    var s = await Coordinates.Icosahedron(size, subs, sphereize)
+    for(var i = 0; i < s.geometry.length; i += 3){
+      var poly = []
+      for(var m = 0; m < 3; m++){
+        X = s.geometry[i+m].position[0]
+        Y = s.geometry[i+m].position[1]
+        Z = s.geometry[i+m].position[2]
+        poly.push([X,Y,Z])
+      }
+      ret.push(poly)
+    }
+    return ret
+  }
+  
+  var LoadDodecahedron = async (size = 2, subs = 0, sphereize = 0) => {
+    var ret = []
+    var s = await Coordinates.Dodecahedron(size, subs, sphereize)
+    for(var i = 0; i < s.geometry.length; i += 3){
+      var poly = []
+      for(var m = 0; m < 3; m++){
+        X = s.geometry[i+m].position[0]
+        Y = s.geometry[i+m].position[1]
+        Z = s.geometry[i+m].position[2]
+        poly.push([X,Y,Z])
+      }
+      ret.push(poly)
+    }
+    return ret
+  }
+  //var shape = await LoadDodecahedron()
+  
+  var LoadTetrahedron = async (size = 2, subs = -1, sphereize = 0) => {
+    var ret = []
+    var s = await Coordinates.Tetrahedron(1, subs, sphereize)
+    for(var i = 0; i < s.geometry.length; i += 3){
+      var poly = []
+      for(var m = 0; m < 3; m++){
+        X = s.geometry[i+m].position[0] * size
+        Y = s.geometry[i+m].position[1] * size
+        Z = s.geometry[i+m].position[2] * size
+        poly.push([X,Y,Z])
+      }
+      ret.push(poly)
+    }
+    return ret
+  }
+  //var shape = await LoadTetrahedron()
+  
+  var LoadOctahedron = async (size = 2, subs = -1, sphereize = 0) => {
+    var ret = []
+    var s = await Coordinates.Octahedron(1, subs, sphereize)
+    for(var i = 0; i < s.geometry.length; i += 3){
+      var poly = []
+      for(var m = 0; m < 3; m++){
+        X = s.geometry[i+m].position[0] * size
+        Y = s.geometry[i+m].position[1] * size
+        Z = s.geometry[i+m].position[2] * size
+        poly.push([X,Y,Z])
+      }
+      ret.push(poly)
+    }
+    return ret
+  }
+  //var shape = await LoadOctahedron()
+  
+  var LoadOBJ = async (url='', size = 2, ox=0, oy=0, oz=0) => {
+    var ret = []
+    var s = await Coordinates.LoadOBJ (url, 1, 0,0,0, 0,0,0, false, false)
+    for(var i = 0; i < s.vertices.length; i += 9){
+      var poly = []
+      for(var m = 0; m < 3; m++){
+        X = s.vertices[i+m*3+0] * size + ox
+        Y = s.vertices[i+m*3+1] * -size + oy
+        Z = s.vertices[i+m*3+2] * size + oz
+        poly.push([X,Y,Z])
+      }
+      ret.push(poly)
+    }
+    return ret
+  }
+  var shape = await LoadOBJ('https://srmcgann.github.io/objs/vase 2/vase.obj', 1.5,
+                            0, 0, 0)
+  
+  
+  var showScratch = false
+  window.Draw = () => {
+    var t = renderer.t
+    renderer.Clear()
+    x.fillStyle = '#0008'
+    x.drawImage(crt,0,0,w,h)
+    
+    sctx.fillStyle = '#000'
+    sctx.fillRect(0,0,sw,sh)
+    
+    sctx.globalAlpha = .2
+    var roll = Math.PI/2
+    var pitch = 0 //C(t)
+    var yaw = Math.min(Math.PI, Math.max(0, (.8+C(t/4))*Math.PI*1.5))
+    var pitch = Math.min(Math.PI, Math.max(0, (.8-C(t/2))*Math.PI*1.5)) + Math.PI
+    WireShape(shape, roll, pitch, yaw)
+    FillShape(shape, roll, pitch, yaw)
+    sctx.globalAlpha = 1
+
+    if(showScratch){
+      var m1 = 12 / 2 / 10 * 14
+      x.drawImage(scratch,w/2-sw/2*m1,h/2-sh/2*m1,sw*m1,sh*m1)
+      x.lineWidth = 4
+      x.strokeStyle = '#f004'
+      x.strokeRect(w/2-sw/2*m1,h/2-sh/2*m1,sw*m1,sh*m1)
+    }
+
+    var data = sctx.getImageData(0, 0, sw, sh)
+    var l = data.data
+    var mag2 = 6 / 10 * 14
+    var fs = 10
+    x.font = (fs) + 'px Play'
+    x.fillStyle = '#8f6'
+    x.textAlign = 'center'
+    x.strokeStyle = '#2848'
+    x.lineWidth = fs / 10
+    for(var i = 0; i < l.length; i += 4){
+      var red   = l[i+0]
+      var green = l[i+1]
+      var blue  = l[i+2]
+      var alpha = l[i+3]
+      
+      var lum = (red + green + blue) / 3
+      if(lum > -1){
+        var idx = i/4
+        X = ((idx%sw) - sw/2) * mag2
+        Y = ((idx/sw|0) - sh/2) * mag2
+        if(Math.hypot(X/2,Y)<scratch.width*2.75){
+          var cSel = lum/256 * alphabet.length | 0
+          x.fillText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
+        }
+      }
+    }
+    sctx.putImageData(data, 0, 0)
+  }
+  
+</script>
+  </body>
+</html>
