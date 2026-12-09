@@ -50,7 +50,7 @@
   
   
   var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: .33}},
+    {lighting: {type: 'ambientLight', value: 1}},
     { uniform: {
       type: 'phong',
       value: .6
@@ -260,12 +260,12 @@
         d=Math.hypot(x2,y2)
         x2 = S(p) * d
         y2 = C(p) * d
-        LineTo(x1,y1,z1+3, x2,y2,z2+3)
+        LineTo(x1+ox,y1+oy,z1+oz+3, x2+ox,y2+oy,z2+oz+3)
       }
     })
   }
 
-  const FillShape = (shape, roll=0, pitch=0, yaw=0) => {
+  const FillShape = (shape, roll=0, pitch=0, yaw=0, ox=0, oy=0, oz=0) => {
     var t = renderer.t
     shape.map((v,i) => {
       sctx.beginPath()
@@ -285,7 +285,7 @@
         d=Math.hypot(x1,y1)
         x1 = S(p) * d
         y1 = C(p) * d
-        PlotTo(x1,y1,z1+3)
+        PlotTo(x1+ox,y1+oy,z1+oz+3)
       }
       sctx.fillStyle = '#fff4'
       sctx.fill()
@@ -375,8 +375,8 @@
     }
     return ret
   }
-  var shape = await LoadOBJ('http://localhost/test torus knot.obj', .4,
-                            .1, 0, 0)
+  var shape = await LoadOBJ('https://srmcgann.github.io/objs/yinyang2.obj', 1.25,
+                            0, 0, 0)
   
   
   var showScratch = false
@@ -400,12 +400,13 @@
     
     if(showShape){
       sctx.globalAlpha = .2
-      var roll = Math.PI/2 + t/16
-      var pitch = 0 //C(t)
-      var yaw = Math.min(Math.PI, Math.max(0, (.8+C(t/4))*Math.PI*1.5)) 
+      var roll = Math.PI/2 //Math.PI/2 + t/16
       var pitch = Math.min(Math.PI, Math.max(0, (.8-C(t/2))*Math.PI*1.5)) + Math.PI+ Math.PI/2
+      var yaw = t //Math.min(Math.PI, Math.max(0, (.8+C(t/4))*Math.PI*1.5)) 
+      //var pitch = Math.min(Math.PI, Math.max(0, (.8-C(t/2))*Math.PI*1.5)) + Math.PI+ Math.PI/2
       //WireShape(shape, roll, pitch, yaw)
-      FillShape(shape, roll, pitch, yaw)
+      FillShape(shape, roll, pitch, yaw, -1.33, 0, 0)
+      FillShape(shape, roll, pitch, yaw, 1.33, 0, 0)
       sctx.globalAlpha = 1
     }
     if(showVid){
