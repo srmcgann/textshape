@@ -50,10 +50,10 @@
   
   
   var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: 1}},
+    {lighting: {type: 'ambientLight', value: .5}},
     { uniform: {
       type: 'phong',
-      value: .6
+      value: .3
     } },
     { uniform: {
       type: 'reflection',
@@ -84,18 +84,21 @@
     size: 5e3,
     colorMix: 0,
   }
-  if(0) await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+  if(1) await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
   
   var geoOptions = {
     shapeType: 'obj',
-    url: 'https://srmcgann.github.io/objs/skullface/skullface_skull.obj',
+    url: 'https://srmcgann.github.io/objs3/clock/entire_clock.obj',
+    //url: 'https://srmcgann.github.io/objs3/heart/HumanHeart_OBJ.obj',
+    map: 'https://srmcgann.github.io/objs3/clock/texture.jpg',
+    //map: 'https://srmcgann.github.io/objs3/heart/texture.jpg',
     name: 'main',
-    scaleX: 1.5,
-    scaleY: 1.5,
-    scaleZ: 2,
+    scaleX: .5,
+    scaleY: .5,
+    scaleZ: .5,
     y: .5,
     color: 0xffffff,
     colorMix: .25,
@@ -420,7 +423,7 @@
           break
           case 'main':
             //shape.roll += .0025
-            shape.yaw = Math.min(Math.PI*2, Math.max(0, (.3+C(t))*Math.PI*2))+Math.PI/2
+            shape.yaw = Math.min(Math.PI*2, Math.max(0, (.3+C(t))*Math.PI*2)) + Math.PI
             //shape.pitch += .005
             mainCam.Draw(shape)
           break
@@ -451,7 +454,7 @@
     x.textAlign = 'center'
     x.strokeStyle = '#2848'
     x.lineWidth = fs / 4
-    var margin = 1
+    var margin = 0
     for(var i = 0; i < l.length; i += 4){
       var red   = l[i+0]
       var green = l[i+1]
