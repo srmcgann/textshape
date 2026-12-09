@@ -11,7 +11,7 @@
         margin: 0;
         min-height: 100vh;
         overflow: hidden;
-        font-family: Play;
+        font-family: monospace;
       }
     </style>
   </head>
@@ -26,6 +26,85 @@
   fetch(url).then(res=>res.blob()).then(data => {
     crt.src = URL.createObjectURL(data)
   })
+  
+  var refTexture = 'https://srmcgann.github.io/Coordinates/resources/nebugrid_po2.jpg'
+  
+  var url = 'https://i.imgur.com/DIXWQYG.mp4'
+  var vid = document.createElement('video')
+  fetch(url).then(res=>res.blob()).then(data => {
+    vid.oncanplay = () => {
+      vid.play()
+    }
+    vid.loop = true
+    vid.defaultPlaybackRate = vid.playbackRate = 1
+    vid.muted = true
+    vid.src = URL.createObjectURL(data)
+  })
+  
+
+  var rendererOptions = {
+    ambientLight: .5, margin: 0,
+    fov: 1e3, width: 1920, height: 1080,
+  }
+  var mainCam = await Coordinates.Renderer(rendererOptions)
+  
+  
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .33}},
+    { uniform: {
+      type: 'phong',
+      value: .6
+    } },
+    { uniform: {
+      type: 'reflection',
+      map: refTexture,
+      value: .1
+    } },
+  ]
+  var shader = await Coordinates.BasicShader(mainCam, shaderOptions)
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: 1.33}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } }
+  ]
+  var backgroundShader = await Coordinates.BasicShader(mainCam, shaderOptions)
+
+
+  var shapes = []
+
+  var geoOptions = {
+    shapeType: 'dodecahedron',
+    name: 'background',
+    sphereize: 1,
+    subs: 4,
+    map: refTexture,
+    size: 5e3,
+    colorMix: 0,
+  }
+  if(0) await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await backgroundShader.ConnectGeometry(geometry)
+  })  
+  
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs/skullface/skullface_skull.obj',
+    name: 'main',
+    scaleX: 1.5,
+    scaleY: 1.5,
+    scaleZ: 2,
+    y: .5,
+    color: 0xffffff,
+    colorMix: .25,
+  }
+  await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await shader.ConnectGeometry(geometry)
+  })
+    
 
   var rendererOptions = {
     ambientLight: .5, margin: 0,
@@ -50,7 +129,8 @@
   
   var sortByLuminosity = true
   
-  Coordinates.AnimationLoop(renderer, 'Draw')
+  //Coordinates.AnimationLoop(renderer, 'Draw')
+  Coordinates.AnimationLoop(mainCam, 'Draw')
 
   var scratch = document.createElement('canvas')
   var sctx = scratch.getContext('2d', {
@@ -69,7 +149,7 @@
     for(var i = 0; i < alphabet.length; i++){
       sctx.fillStyle = '#000'
       sctx.fillRect(0,0,sw,sh)
-      sctx.font = (scratch.height / 1.1) + 'px Play'
+      sctx.font = (scratch.height / 1.1) + 'px monospace'
       sctx.fillStyle = '#fff'
       sctx.textAlign = 'center'
       sctx.fillText(alphabet[i], sw/2, sh/1.33)
@@ -116,7 +196,7 @@
   var screenWidth = 80
   var fs = 1650 / screenWidth | 0
   var screenHeight = screenWidth / 2.05| 0
-  x.font = (fs*1.33) + 'px Play'
+  x.font = (fs*1.33) + 'px monospace'
   x.fillStyle = '#8f68'
   x.textAlign = 'center'
   x.strokeStyle = '#2848'
@@ -146,7 +226,8 @@
   }
   
   const WireShape = (shape, roll, pitch=0, yaw=0) => {
-    var t = renderer.t
+    //var t = renderer.t
+    var t = mainCam.t
     shape.map((v,i) => {
       for(var j = 0; j < v.length; j++){
         var x1 = v[j][0]
@@ -206,7 +287,7 @@
         y1 = C(p) * d
         PlotTo(x1,y1,z1+3)
       }
-      sctx.fillStyle = '#fff2'
+      sctx.fillStyle = '#fff4'
       sctx.fill()
     })
   }
@@ -294,28 +375,63 @@
     }
     return ret
   }
-  var shape = await LoadOBJ('https://srmcgann.github.io/objs/vase 2/vase.obj', 1.5,
-                            0, 0, 0)
+  var shape = await LoadOBJ('http://localhost/test torus knot.obj', .4,
+                            .1, 0, 0)
   
   
   var showScratch = false
+  var showRender = true
+  var showShape = false
+  var showVid = false
+  
+  mainCam.z = 10
+  
   window.Draw = () => {
+  
     var t = renderer.t
     renderer.Clear()
+    mainCam.Clear()
+    
     x.fillStyle = '#0008'
     x.drawImage(crt,0,0,w,h)
     
     sctx.fillStyle = '#000'
     sctx.fillRect(0,0,sw,sh)
     
-    sctx.globalAlpha = .2
-    var roll = Math.PI/2
-    var pitch = 0 //C(t)
-    var yaw = Math.min(Math.PI, Math.max(0, (.8+C(t/4))*Math.PI*1.5))
-    var pitch = Math.min(Math.PI, Math.max(0, (.8-C(t/2))*Math.PI*1.5)) + Math.PI
-    WireShape(shape, roll, pitch, yaw)
-    FillShape(shape, roll, pitch, yaw)
-    sctx.globalAlpha = 1
+    if(showShape){
+      sctx.globalAlpha = .2
+      var roll = Math.PI/2 + t/16
+      var pitch = 0 //C(t)
+      var yaw = Math.min(Math.PI, Math.max(0, (.8+C(t/4))*Math.PI*1.5)) 
+      var pitch = Math.min(Math.PI, Math.max(0, (.8-C(t/2))*Math.PI*1.5)) + Math.PI+ Math.PI/2
+      //WireShape(shape, roll, pitch, yaw)
+      FillShape(shape, roll, pitch, yaw)
+      sctx.globalAlpha = 1
+    }
+    if(showVid){
+      sctx.drawImage(vid,0,0,sw,sh)
+    }
+    if(showRender){
+      shapes.forEach(shape => {
+        switch(shape.name){
+          case 'background':
+            mainCam.Draw(shape)
+          break
+          case 'main':
+            //shape.roll += .0025
+            shape.yaw = Math.min(Math.PI*2, Math.max(0, (.3+C(t))*Math.PI*2))+Math.PI/2
+            //shape.pitch += .005
+            mainCam.Draw(shape)
+          break
+          default:
+            mainCam.Draw(shape)
+          break
+        }
+      })
+    
+      sctx.drawImage(mainCam.c,0,0,sw,sh)
+    }
+    
 
     if(showScratch){
       var m1 = 12 / 2 / 10 * 14
@@ -329,11 +445,12 @@
     var l = data.data
     var mag2 = 6 / 10 * 14
     var fs = 10
-    x.font = (fs) + 'px Play'
-    x.fillStyle = '#8f6'
+    x.font = (fs) + 'px monospace'
+    x.fillStyle = '#2f4'
     x.textAlign = 'center'
     x.strokeStyle = '#2848'
-    x.lineWidth = fs / 10
+    x.lineWidth = fs / 4
+    var margin = 1
     for(var i = 0; i < l.length; i += 4){
       var red   = l[i+0]
       var green = l[i+1]
@@ -341,13 +458,14 @@
       var alpha = l[i+3]
       
       var lum = (red + green + blue) / 3
-      if(lum > 0){
+      if(lum >= margin){
         var idx = i/4
         X = ((idx%sw) - sw/2) * mag2
         Y = ((idx/sw|0) - sh/2) * mag2
         if(Math.hypot(X/2,Y)<scratch.width*2.75){
-          var cSel = lum/256 * alphabet.length | 0
+          var cSel = (lum-margin)/(256-margin) * alphabet.length | 0
           x.fillText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
+          //x.strokeText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
         }
       }
     }
