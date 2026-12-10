@@ -84,26 +84,108 @@
     size: 5e3,
     colorMix: 0,
   }
-  if(1) await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+  if(0) await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
   
   var geoOptions = {
     shapeType: 'obj',
-    url: 'https://srmcgann.github.io/objs3/clock/entire_clock.obj',
-    //url: 'https://srmcgann.github.io/objs3/heart/HumanHeart_OBJ.obj',
+    url: 'https://srmcgann.github.io/objs3/clock/body.obj',
     map: 'https://srmcgann.github.io/objs3/clock/texture.jpg',
-    //map: 'https://srmcgann.github.io/objs3/heart/texture.jpg',
-    name: 'main',
-    scaleX: .5,
-    scaleY: .5,
-    scaleZ: .5,
-    y: .5,
-    color: 0xffffff,
-    colorMix: .25,
+    name: 'clock body',
+    scaleX: -.4,
+    scaleY: .4,
+    scaleZ: -.4,
+    //objY: 0,
+    //objZ: .4,
+    colorMix: 0,
+    yaw: 0,
+    y: 0,
+    yaw: Math.PI,
+    //roll: Math.PI,
   }
   await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    for(var i = 0; i < geometry.vertices.length; i +=3){
+      geometry.vertices[i+2] *= -1
+    }
+    shapes.push(geometry)
+    await shader.ConnectGeometry(geometry)
+  })
+    
+  var baseSecondRoll
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs3/clock/second hand.obj',
+    map: 'https://srmcgann.github.io/objs3/clock/texture.jpg',
+    name: 'second hand',
+    scaleX: -.4,
+    scaleY: .4,
+    scaleZ: -.4,
+    //objY: 0,
+    //objZ: .4,
+    colorMix: 0,
+    yaw: 0,
+    y: 0,
+    yaw: Math.PI,
+    roll: baseSecondRoll=-.95,
+  }
+  await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    for(var i = 0; i < geometry.vertices.length; i +=3){
+      geometry.vertices[i+2] *= -1
+    }
+    shapes.push(geometry)
+    await shader.ConnectGeometry(geometry)
+  })
+  
+  var baseHourRoll
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs3/clock/hour hand.obj',
+    map: 'https://srmcgann.github.io/objs3/clock/texture.jpg',
+    name: 'hour hand',
+    scaleX: -.4,
+    scaleY: .4,
+    scaleZ: -.4,
+    //objY: 0,
+    //objZ: .4,
+    colorMix: 0,
+    yaw: 0,
+    y: 0,
+    yaw: Math.PI,
+    roll: baseHourRoll = .015,
+  }
+  await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    for(var i = 0; i < geometry.vertices.length; i +=3){
+      geometry.vertices[i+2] *= -1
+    }
+    shapes.push(geometry)
+    await shader.ConnectGeometry(geometry)
+  })
+  
+  var baseMinuteRoll
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs3/clock/minute hand.obj',
+    map: 'https://srmcgann.github.io/objs3/clock/texture.jpg',
+    name: 'minute hand',
+    scaleX: -.4,
+    scaleY: .4,
+    scaleZ: -.4,
+    //objY: 0,
+    //objZ: .4,
+    colorMix: 0,
+    yaw: 0,
+    y: 0,
+    yaw: Math.PI,
+    roll: baseMinuteRoll=.85,
+    alpha: 1,
+    disableDepthTest: false,
+  }
+  await Coordinates.LoadGeometry(mainCam, geoOptions).then(async (geometry) => {
+    for(var i = 0; i < geometry.vertices.length; i +=3){
+      geometry.vertices[i+2] *= -1
+    }
     shapes.push(geometry)
     await shader.ConnectGeometry(geometry)
   })
@@ -386,8 +468,9 @@
   var showRender = true
   var showShape = false
   var showVid = false
+  var showText = true
   
-  mainCam.z = 10
+  mainCam.z = 7
   
   window.Draw = () => {
   
@@ -421,6 +504,25 @@
           case 'background':
             mainCam.Draw(shape)
           break
+          case 'clock body':
+            mainCam.Draw(shape)
+          break
+          case 'minute hand':
+            var minutes = ((new Date()).getMinutes()%60)
+            shape.roll = baseMinuteRoll - Math.PI*2/60*minutes
+            mainCam.Draw(shape)
+          break
+          case 'hour hand':
+            var hour = ((new Date()).getHours()%12)
+            var minutes = ((new Date()).getMinutes()%60)
+            shape.roll = baseHourRoll - Math.PI*2/12*(hour+minutes/60)
+            mainCam.Draw(shape)
+          break
+          case 'second hand':
+            var seconds = ((new Date()).getSeconds()%60)
+            shape.roll = baseMinuteRoll - Math.PI*2/60*seconds
+            mainCam.Draw(shape)
+          break
           case 'main':
             //shape.roll += .0025
             shape.yaw = Math.min(Math.PI*2, Math.max(0, (.3+C(t))*Math.PI*2)) + Math.PI
@@ -438,42 +540,44 @@
     
 
     if(showScratch){
-      var m1 = 12 / 2 / 10 * 14
+      var m1 = 12 / 2 / 10 * 14 / 1
       x.drawImage(scratch,w/2-sw/2*m1,h/2-sh/2*m1,sw*m1,sh*m1)
       x.lineWidth = 4
       x.strokeStyle = '#f004'
       x.strokeRect(w/2-sw/2*m1,h/2-sh/2*m1,sw*m1,sh*m1)
     }
 
-    var data = sctx.getImageData(0, 0, sw, sh)
-    var l = data.data
-    var mag2 = 6 / 10 * 14
-    var fs = 10
-    x.font = (fs) + 'px monospace'
-    x.fillStyle = '#2f4'
-    x.textAlign = 'center'
-    x.strokeStyle = '#2848'
-    x.lineWidth = fs / 4
-    var margin = 0
-    for(var i = 0; i < l.length; i += 4){
-      var red   = l[i+0]
-      var green = l[i+1]
-      var blue  = l[i+2]
-      var alpha = l[i+3]
-      
-      var lum = (red + green + blue) / 3
-      if(lum >= margin){
-        var idx = i/4
-        X = ((idx%sw) - sw/2) * mag2
-        Y = ((idx/sw|0) - sh/2) * mag2
-        if(Math.hypot(X/2,Y)<scratch.width*2.75){
-          var cSel = (lum-margin)/(256-margin) * alphabet.length | 0
-          x.fillText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
-          //x.strokeText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
+    if(showText){
+      var data = sctx.getImageData(0, 0, sw, sh)
+      var l = data.data
+      var mag2 = 6 / 10 * 14
+      var fs = 10
+      x.font = (fs) + 'px monospace'
+      x.fillStyle = '#2f4'
+      x.textAlign = 'center'
+      x.strokeStyle = '#2848'
+      x.lineWidth = fs / 4
+      var margin = 1
+      for(var i = 0; i < l.length; i += 4){
+        var red   = l[i+0]
+        var green = l[i+1]
+        var blue  = l[i+2]
+        var alpha = l[i+3]
+        
+        var lum = (red + green + blue) / 3
+        if(lum >= margin){
+          var idx = i/4
+          X = ((idx%sw) - sw/2) * mag2
+          Y = ((idx/sw|0) - sh/2) * mag2
+          if(Math.hypot(X/2,Y)<scratch.width*2.75){
+            var cSel = (lum-margin)/(256-margin) * alphabet.length | 0
+            x.fillText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
+            //x.strokeText(alphabet[cSel], w/2+X, h/2+Y+fs/2)
+          }
         }
       }
+      sctx.putImageData(data, 0, 0)
     }
-    sctx.putImageData(data, 0, 0)
   }
   
 </script>
